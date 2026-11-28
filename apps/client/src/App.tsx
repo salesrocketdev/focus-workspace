@@ -13,7 +13,8 @@ export function App() {
   const date = new Intl.DateTimeFormat(preferences.locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
 
   return <AppShell copy={copy} route={route} onNavigate={setRoute} collapsed={preferences.collapsed} onCollapse={() => update({ collapsed: !preferences.collapsed })}>
-    <PageHeader title={copy.routes[route]} subtitle={route === 'today' ? date : undefined}/>
+    <PageHeader title={copy.routes[route]} {...(route === 'today' ? { subtitle: date } : {})}/>
+    {storageError && <Notice error>{copy.storageError}</Notice>}
     {route === 'today' ? <div className="dashboard">
       <Card title={copy.focus} icon={<Icon name="focus"/>} className="focus-card">
         <div className="empty-state"><strong>{copy.availableSoon}</strong><p>{copy.nextFocus}</p></div>
@@ -30,7 +31,6 @@ export function App() {
         <SelectField label={copy.language} value={preferences.locale} onChange={event => update({ locale: event.target.value as Locale })}>
           <option value="pt-BR">Português (Brasil)</option><option value="en-US">English (US)</option>
         </SelectField>
-        {storageError && <Notice error>{copy.storageError}</Notice>}
       </Card>
     </div> : <Card title={copy.availableSoon} icon={<Icon name={route}/>}><div className="empty-state"><strong>{copy.empty}</strong><p>{copy.pending}</p></div></Card>}
   </AppShell>;
