@@ -1,0 +1,55 @@
+name: Application CI
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-*.yaml'
+      - 'tsconfig.base.json'
+      - 'eslint.config.mjs'
+      - '.github/workflows/application-ci.yml'
+  push:
+    branches: [main, 'feat/m1-foundation']
+    paths:
+      - 'apps/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-*.yaml'
+      - 'tsconfig.base.json'
+      - 'eslint.config.mjs'
+      - '.github/workflows/application-ci.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@v4
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Smoke test the built client
+        working-directory: apps/client
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec vite preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/focora-preview.log 2>&1 &
+          preview_pid=$!
+          trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/ -o /tmp/focora-index.html
+          grep -q '<title>Focora</title>' /tmp/focora-index.html
+          grep -q 'id="root"' /tmp/focora-index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: application-foundation
+          path: |
+            pnpm-lock.yaml
+            apps/client/dist/
+          if-no-files-found: error
