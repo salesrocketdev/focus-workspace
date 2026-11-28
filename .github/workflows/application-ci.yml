@@ -46,12 +46,10 @@ jobs:
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/ -o /tmp/focora-index.html
           grep -q '<title>Focora</title>' /tmp/focora-index.html
           grep -q 'id="root"' /tmp/focora-index.html
-      - name: Install locked browser test tools
-        working-directory: prototypes/ui
-        run: npm ci --no-audit --no-fund
+      - name: Install pinned browser test tools
+        run: npm install --prefix "$RUNNER_TEMP/focora-browser-tests" --no-save --package-lock=false --no-audit --no-fund @playwright/test@1.51.1
       - name: Install browsers
-        working-directory: prototypes/ui
-        run: npx playwright install --with-deps chromium webkit
+        run: node "$RUNNER_TEMP/focora-browser-tests/node_modules/@playwright/test/cli.js" install --with-deps chromium webkit
       - name: Test production shell
         shell: bash
         run: |
@@ -60,7 +58,7 @@ jobs:
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173/ -o /dev/null
-          node apps/client/tests/shell.mjs
+          FOCORA_BROWSER_TOOL_ROOT="$RUNNER_TEMP/focora-browser-tests" node apps/client/tests/shell.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

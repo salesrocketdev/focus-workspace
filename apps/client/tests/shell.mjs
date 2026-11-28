@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
 
-// Reuse the pinned prototype browser-test toolchain without modifying the prototype.
-const require = createRequire(new URL('../../../prototypes/ui/package.json', import.meta.url));
+// CI installs a pinned Playwright toolchain outside the production workspace.
+const toolRoot = process.env.FOCORA_BROWSER_TOOL_ROOT;
+if (!toolRoot) throw new Error('Set FOCORA_BROWSER_TOOL_ROOT to the pinned browser test installation.');
+const require = createRequire(resolve(toolRoot, 'package.json'));
 const { chromium, webkit } = require('@playwright/test');
 const evidence = new URL('../test-results/', import.meta.url);
 await mkdir(evidence, { recursive: true });
